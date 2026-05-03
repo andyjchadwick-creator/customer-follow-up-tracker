@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Follow-Up Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="app-header">
+        <h1>Customer Follow-Up Tracker</h1>
+        <p class="subtitle">
+          Keep track of customer follow-ups and stay organized in your sales workflow.
+        </p>
+      </header>
+
+      <section class="panel form-panel">
+        <h2>Add Follow-Up</h2>
+        <form id="followUpForm" class="follow-up-form">
+          <div class="form-grid">
+            <label>
+              Customer Name
+              <input type="text" id="customerName" required placeholder="Acme Corp" />
+            </label>
+
+            <label>
+              Contact Name
+              <input type="text" id="contactName" required placeholder="Taylor Smith" />
+            </label>
+
+            <label>
+              Opportunity / Product
+              <input type="text" id="opportunity" required placeholder="Annual software renewal" />
+            </label>
+
+            <label>
+              Follow-Up Date
+              <input type="date" id="followUpDate" required />
+            </label>
+          </div>
+
+          <label>
+            Notes
+            <textarea id="notes" rows="4" required placeholder="What needs to happen next?"></textarea>
+          </label>
+
+          <button type="submit" class="primary-btn">Add Follow-Up</button>
+        </form>
+      </section>
+
+      <section class="panel list-panel">
+        <div class="list-header">
+          <h2>Follow-Ups</h2>
+          <p id="emptyMessage" class="empty-message">No follow-ups yet. Add your first one above.</p>
+        </div>
+        <div id="followUpList" class="cards"></div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
