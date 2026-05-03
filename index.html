@@ -15,6 +15,15 @@
         </p>
       </header>
 
+      <section class="panel auth-panel">
+        <h2>Cloud Sync</h2>
+        <p id="syncStatus" class="sync-status">Checking sync settings...</p>
+        <div class="auth-actions">
+          <button id="signInBtn" class="secondary-btn" type="button">Sign in with Google</button>
+          <button id="signOutBtn" class="secondary-btn" type="button" hidden>Sign out</button>
+        </div>
+      </section>
+
       <section class="panel form-panel">
         <h2>Add Follow-Up</h2>
         <form id="followUpForm" class="follow-up-form">
@@ -58,6 +67,6 @@
       </section>
     </main>
 
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
   </body>
 </html>
