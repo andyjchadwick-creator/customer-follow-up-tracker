@@ -1,0 +1,2112 @@
+<title>Household Upkeep</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Upkeep">
+<meta name="theme-color" content="#0B6E6E">
+
+<style>
+/* ---------------------------------------------------------------
+   Household Upkeep — appliance maintenance tracker
+   Visual language: appliance data plate. Stamped two-letter codes,
+   monospaced identifiers, uppercase micro-labels, severity stripes.
+   --------------------------------------------------------------- */
+
+/* Light palette is the base. Neutrals carry a slight teal-green bias
+   so they read as chosen rather than inherited mid-grey. */
+:root {
+  --ground:      #EDF1F0;
+  --surface:     #FFFFFF;
+  --surface-2:   #F5F8F7;
+  --inset:       #16201E;
+  --inset-ink:   #E4EDEA;
+  --inset-muted: #8CA39D;
+  --ink:         #131917;
+  --muted:       #5C6A66;
+  --faint:       #86928E;
+  --line:        #D5DCDA;
+  --line-strong: #BEC8C5;
+
+  --accent:      #0B6E6E;
+  --accent-ink:  #FFFFFF;
+  --accent-wash: #DDEDEC;
+
+  --danger:      #A82419;
+  --danger-wash: #FAE2DF;
+  --warn:        #7E5000;
+  --warn-wash:   #F7E9CD;
+  --ok:          #1F6B45;
+  --ok-wash:     #DCEDE3;
+
+  /* Category plate colour. --cat-h is set inline per appliance; the value
+     here is only a fallback so an unset stamp still renders. */
+  --cat-h: 150;
+  --cat-bg-s: 34%;
+  --cat-bg-l: 91%;
+  --cat-fg-s: 44%;
+  --cat-fg-l: 29%;
+
+  --shadow: 0 1px 2px rgba(19, 25, 23, .06), 0 1px 1px rgba(19, 25, 23, .04);
+
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --r-plate: 10px;
+  --r-tag: 5px;
+  --tabbar-h: 56px;
+}
+
+/* Un-stamped default: only prefers-color-scheme separates the themes.
+   Guarded so an explicit light choice still beats a dark OS. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #111614;
+    --surface:     #1A211F;
+    --surface-2:   #212928;
+    --inset:       #0A0F0E;
+    --inset-ink:   #E4EDEA;
+    --inset-muted: #7C8C88;
+    --ink:         #E7EDEB;
+    --muted:       #8F9D98;
+    --faint:       #6F7C78;
+    --line:        #2A3330;
+    --line-strong: #3A4441;
+
+    --accent:      #40B5AF;
+    --accent-ink:  #06201F;
+    --accent-wash: #17322F;
+
+    --danger:      #FF9084;
+    --danger-wash: #3A1C18;
+    --warn:        #E6AE4A;
+    --warn-wash:   #33270F;
+    --ok:          #6FCB98;
+    --ok-wash:     #142C1F;
+
+    --cat-bg-s: 24%;
+    --cat-bg-l: 19%;
+    --cat-fg-s: 46%;
+    --cat-fg-l: 71%;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  }
+}
+
+/* Explicit dark choice wins in the other direction. */
+:root[data-theme="dark"] {
+  --ground:      #111614;
+  --surface:     #1A211F;
+  --surface-2:   #212928;
+  --inset:       #0A0F0E;
+  --inset-ink:   #E4EDEA;
+  --inset-muted: #7C8C88;
+  --ink:         #E7EDEB;
+  --muted:       #8F9D98;
+  --faint:       #6F7C78;
+  --line:        #2A3330;
+  --line-strong: #3A4441;
+
+  --accent:      #40B5AF;
+  --accent-ink:  #06201F;
+  --accent-wash: #17322F;
+
+  --danger:      #FF9084;
+  --danger-wash: #3A1C18;
+  --warn:        #E6AE4A;
+  --warn-wash:   #33270F;
+  --ok:          #6FCB98;
+  --ok-wash:     #142C1F;
+
+  --cat-bg-s: 24%;
+  --cat-bg-l: 19%;
+  --cat-fg-s: 46%;
+  --cat-fg-l: 71%;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- shell ---------- */
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--ground);
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+
+.topbar .back {
+  background: none;
+  border: 0;
+  padding: 4px 6px 4px 0;
+  margin-left: -4px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.topbar .spacer { flex: 1; }
+
+.wordmark {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+main { padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 18px; }
+
+/* ---------- tab bar ---------- */
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 560px;
+  margin: 0 auto;
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--line);
+}
+
+.tabbar button {
+  background: none;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  color: var(--faint);
+  padding: 0;
+  position: relative;
+}
+
+.tabbar button .glyph {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.tabbar button .name { font-size: 10px; letter-spacing: .03em; }
+
+.tabbar button[aria-current="page"] { color: var(--accent); }
+
+.tabbar .pip {
+  position: absolute;
+  transform: translate(16px, -12px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: var(--ground);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--mono);
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- primitives ---------- */
+
+.label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.plate {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-plate);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.section { display: flex; flex-direction: column; gap: 8px; }
+.section > .label { padding-left: 2px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+.row:first-child { border-top: 0; }
+.row:active { background: var(--surface-2); }
+.row .grow { flex: 1; min-width: 0; }
+.row .title { font-size: 15px; font-weight: 500; }
+.row .sub { font-size: 12.5px; color: var(--muted); }
+.row .trail { text-align: right; flex-shrink: 0; }
+.row .chev { color: var(--faint); font-size: 15px; flex-shrink: 0; }
+
+.row.striped { padding-left: 16px; }
+.row.striped::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--stripe, transparent);
+}
+
+.stack { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.hstack { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* stamped category code */
+.stamp {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  background: hsl(var(--cat-h) var(--cat-bg-s) var(--cat-bg-l));
+  color: hsl(var(--cat-h) var(--cat-fg-s) var(--cat-fg-l));
+  border: 1px solid hsl(var(--cat-h) var(--cat-bg-s) calc(var(--cat-bg-l) - 8%));
+}
+.stamp.lg { width: 60px; height: 60px; font-size: 18px; border-radius: 11px; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: var(--r-tag);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.tag.overdue  { background: var(--danger-wash); color: var(--danger); }
+.tag.today    { background: var(--warn-wash);   color: var(--warn); }
+.tag.soon     { background: var(--warn-wash);   color: var(--warn); }
+.tag.later    { background: var(--surface-2);   color: var(--muted); border: 1px solid var(--line); }
+.tag.paused   { background: var(--surface-2);   color: var(--faint); border: 1px solid var(--line); }
+.tag.ok       { background: var(--ok-wash);     color: var(--ok); }
+
+/* ---------- status plate (the one bold moment) ---------- */
+
+.readout {
+  background: var(--inset);
+  border-radius: var(--r-plate);
+  padding: 16px 16px 14px;
+  color: var(--inset-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.readout .label { color: var(--inset-muted); }
+.readout .big {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.readout .big strong {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.readout .big span { font-size: 14px; color: var(--inset-muted); }
+.readout .meter {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+.readout .meter i {
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .12);
+}
+.readout .meter i.on { background: var(--danger); }
+.readout .meter i.warn { background: var(--warn); }
+.readout .meter i.clear { background: var(--ok); }
+.readout .note { font-size: 12.5px; color: var(--inset-muted); }
+
+/* ---------- stat tiles ---------- */
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-plate);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tile .v {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tile .c { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- buttons ---------- */
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: center;
+}
+.btn:active { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border: 0; background: none; color: var(--accent); padding: 10px 4px; }
+.btn.danger { color: var(--danger); }
+.btn.block { width: 100%; }
+.btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 7px; }
+.btn:disabled { opacity: .4; cursor: default; }
+
+.btn-row { display: flex; gap: 8px; }
+.btn-row > * { flex: 1; }
+
+.addrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* ---------- empty state ---------- */
+
+.empty {
+  text-align: center;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.empty .mark {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: var(--faint);
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 4px;
+}
+.empty h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.empty p { margin: 0; font-size: 14px; color: var(--muted); max-width: 34ch; }
+
+/* ---------- detail ---------- */
+
+.hero { display: flex; gap: 14px; align-items: center; padding: 14px 13px; }
+.hero h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+.hero .meta { font-size: 13px; color: var(--muted); }
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.kv:first-child { border-top: 0; }
+.kv dt { color: var(--muted); flex-shrink: 0; }
+.kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.banner .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.banner.ok     { background: var(--ok-wash);     color: var(--ok); }
+.banner.warn   { background: var(--warn-wash);   color: var(--warn); }
+.banner.danger { background: var(--danger-wash); color: var(--danger); }
+.banner .dot { background: currentColor; }
+
+.notes { padding: 12px 13px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- forms / modal ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 15, 14, .45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fade .16s ease-out;
+}
+@keyframes fade { from { opacity: 0; } }
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--ground);
+  border-radius: 16px 16px 0 0;
+  animation: rise .22s cubic-bezier(.2, .8, .3, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@keyframes rise { from { transform: translateY(14px); opacity: .6; } }
+
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.sheet-bar h2 { margin: 0; flex: 1; font-size: 16px; font-weight: 600; text-align: center; }
+.sheet-bar button { background: none; border: 0; color: var(--accent); font-size: 15px; cursor: pointer; padding: 2px 0; }
+.sheet-bar button.strong { font-weight: 650; }
+.sheet-bar button:disabled { color: var(--faint); }
+.sheet-body { padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > .label { padding-left: 2px; }
+
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 10px 11px;
+  font-size: 16px; /* 16px keeps iOS from zooming on focus */
+  color: var(--ink);
+}
+textarea { resize: vertical; min-height: 74px; line-height: 1.4; }
+input.mono-in { font-family: var(--mono); letter-spacing: .02em; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.split.tight { grid-template-columns: 88px 1fr; }
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  font-size: 15px;
+}
+.switch input { width: 44px; height: 26px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 13px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  width: 100%;
+  background: none;
+  border-left: 0; border-right: 0; border-bottom: 0;
+  text-align: left;
+}
+.pick:first-child { border-top: 0; }
+.pick .box {
+  width: 20px; height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: transparent;
+}
+.pick[aria-pressed="true"] .box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.pick .t { font-size: 14.5px; }
+.pick .s { font-size: 12px; color: var(--muted); }
+
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.seg button {
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 4px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+.searchwrap { position: relative; }
+.searchwrap input { padding-left: 32px; }
+.searchwrap::before {
+  content: "⌕";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-52%);
+  color: var(--faint);
+  font-size: 17px;
+  pointer-events: none;
+}
+
+.footnote { font-size: 12px; color: var(--faint); padding: 0 2px; }
+.footnote a { color: var(--accent); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 14px);
+  transform: translateX(-50%);
+  z-index: 60;
+  background: var(--inset);
+  color: var(--inset-ink);
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  animation: rise .2s ease-out;
+  max-width: 88vw;
+  text-align: center;
+}
+</style>
+
+<div class="app">
+  <header class="topbar" id="topbar"></header>
+  <main id="main"></main>
+</div>
+<nav class="tabbar" id="tabbar"></nav>
+<div id="modal-root"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Reference data
+   ========================================================= */
+
+// Two-letter stamp codes read like the ones on an appliance data plate.
+const CATEGORIES = [
+  { id: "refrigerator",    name: "Refrigerator",     code: "RF", hue: 196, life: 14 },
+  { id: "freezer",         name: "Freezer",          code: "FZ", hue: 205, life: 14 },
+  { id: "dishwasher",      name: "Dishwasher",       code: "DW", hue: 212, life: 10 },
+  { id: "oven",            name: "Oven / Range",     code: "OV", hue: 26,  life: 15 },
+  { id: "cooktop",         name: "Cooktop",          code: "CT", hue: 18,  life: 15 },
+  { id: "microwave",       name: "Microwave",        code: "MW", hue: 34,  life: 9  },
+  { id: "washer",          name: "Washing Machine",  code: "WA", hue: 248, life: 12 },
+  { id: "dryer",           name: "Clothes Dryer",    code: "DR", hue: 262, life: 12 },
+  { id: "hvac",            name: "HVAC / Furnace",   code: "HV", hue: 172, life: 18 },
+  { id: "waterHeater",     name: "Water Heater",     code: "WH", hue: 8,   life: 11 },
+  { id: "waterSoftener",   name: "Water Softener",   code: "WS", hue: 188, life: 15 },
+  { id: "garbageDisposal", name: "Garbage Disposal", code: "GD", hue: 96,  life: 10 },
+  { id: "vacuum",          name: "Vacuum",           code: "VC", hue: 282, life: 8  },
+  { id: "lawnMower",       name: "Lawn Mower",       code: "LM", hue: 112, life: 10 },
+  { id: "generator",       name: "Generator",        code: "GN", hue: 46,  life: 20 },
+  { id: "sumpPump",        name: "Sump Pump",        code: "SP", hue: 220, life: 8  },
+  { id: "airPurifier",     name: "Air Purifier",     code: "AP", hue: 160, life: 7  },
+  { id: "other",           name: "Other",            code: "··", hue: 150, life: 12 }
+];
+
+const CAT = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+const UNITS = [
+  { id: "days",   one: "day",   many: "days"   },
+  { id: "weeks",  one: "week",  many: "weeks"  },
+  { id: "months", one: "month", many: "months" },
+  { id: "years",  one: "year",  many: "years"  }
+];
+
+const KINDS = [
+  { id: "routine",     name: "Routine maintenance" },
+  { id: "repair",      name: "Repair" },
+  { id: "inspection",  name: "Inspection" },
+  { id: "installation",name: "Installation" },
+  { id: "replacement", name: "Part replacement" },
+  { id: "cleaning",    name: "Deep clean" }
+];
+
+// Suggested schedules, offered as a tick-list when adding an appliance.
+const TEMPLATES = {
+  refrigerator: [
+    ["Replace water filter", "Swap the inline or in-door filter cartridge.", 6, "months", true],
+    ["Vacuum condenser coils", "Pull the unit out and clear dust from the coils.", 6, "months", true],
+    ["Clean door gaskets", "Wipe seals with warm soapy water.", 3, "months", true],
+    ["Empty and clean ice maker", "", 6, "months", false]
+  ],
+  freezer: [
+    ["Defrost and clean", "Clear frost build-up and wipe the interior.", 12, "months", true],
+    ["Vacuum condenser coils", "", 6, "months", true],
+    ["Check door seal", "", 6, "months", false]
+  ],
+  dishwasher: [
+    ["Clean filter", "Twist out the bottom filter, rinse and scrub the mesh.", 1, "months", true],
+    ["Run cleaning cycle", "Hot cycle with dishwasher cleaner or white vinegar.", 3, "months", true],
+    ["Clear spray arm jets", "", 6, "months", false],
+    ["Check inlet hose for leaks", "", 12, "months", false]
+  ],
+  oven: [
+    ["Deep clean interior", "Self-clean cycle or manual scrub.", 3, "months", true],
+    ["Check door seal and hinges", "", 12, "months", true],
+    ["Calibrate temperature", "Compare a standalone thermometer against the set point.", 12, "months", false]
+  ],
+  cooktop: [
+    ["Deep clean burners or surface", "", 1, "months", true],
+    ["Check burner ignition", "", 6, "months", false]
+  ],
+  microwave: [
+    ["Clean interior and turntable", "", 1, "months", true],
+    ["Clean or replace grease filter", "Over-the-range models only.", 3, "months", false],
+    ["Replace charcoal filter", "", 12, "months", false]
+  ],
+  washer: [
+    ["Run tub clean cycle", "Empty hot cycle with washer cleaner.", 1, "months", true],
+    ["Clean drain pump filter", "", 3, "months", true],
+    ["Inspect fill hoses", "Replace rubber hoses every 5 years.", 12, "months", true],
+    ["Wipe door gasket", "Front loaders — dry the rubber boot to stop mildew.", 1, "months", false]
+  ],
+  dryer: [
+    ["Clean lint trap housing", "Vacuum inside the screen slot, not just the screen.", 3, "months", true],
+    ["Clear dryer vent duct", "Fire-safety item — clear the full run to the exterior.", 12, "months", true],
+    ["Check exterior vent flap", "", 6, "months", false]
+  ],
+  hvac: [
+    ["Replace air filter", "Note the filter size and MERV rating below.", 3, "months", true],
+    ["Professional service", "Annual tune-up before the heating season.", 12, "months", true],
+    ["Clear outdoor condenser unit", "Keep two feet of clearance.", 6, "months", true],
+    ["Clean condensate drain line", "", 6, "months", false]
+  ],
+  waterHeater: [
+    ["Flush tank sediment", "Drain from the bottom valve until it runs clear.", 12, "months", true],
+    ["Test temperature & pressure valve", "", 12, "months", true],
+    ["Inspect anode rod", "Replace when corroded — it is what keeps the tank alive.", 3, "years", true]
+  ],
+  waterSoftener: [
+    ["Refill salt", "", 2, "months", true],
+    ["Clean brine tank", "", 12, "months", true],
+    ["Test water hardness", "", 6, "months", false]
+  ],
+  garbageDisposal: [
+    ["Clean and deodorise", "Grind ice cubes and citrus peel, flush with cold water.", 1, "months", true],
+    ["Check for leaks under sink", "", 6, "months", false]
+  ],
+  vacuum: [
+    ["Wash or replace filter", "", 3, "months", true],
+    ["Clear brush roll", "Cut away wound hair and thread.", 1, "months", true],
+    ["Replace belt", "", 12, "months", false]
+  ],
+  lawnMower: [
+    ["Sharpen or replace blade", "", 12, "months", true],
+    ["Change oil", "Four-stroke petrol mowers.", 12, "months", true],
+    ["Replace spark plug and air filter", "", 12, "months", false],
+    ["Clean deck underside", "", 3, "months", false]
+  ],
+  generator: [
+    ["Test run under load", "Run 20–30 minutes so it starts when you need it.", 1, "months", true],
+    ["Change oil and filter", "", 12, "months", true],
+    ["Replace spark plug", "", 2, "years", false],
+    ["Treat or rotate stored fuel", "", 6, "months", false]
+  ],
+  sumpPump: [
+    ["Test pump with bucket of water", "Confirm the float trips and the pit drains.", 3, "months", true],
+    ["Clean intake screen and pit", "", 12, "months", true],
+    ["Test battery backup", "", 6, "months", false]
+  ],
+  airPurifier: [
+    ["Replace HEPA filter", "", 12, "months", true],
+    ["Replace or wash pre-filter", "", 3, "months", true],
+    ["Replace carbon filter", "", 6, "months", false]
+  ],
+  other: [
+    ["General inspection", "", 6, "months", true],
+    ["Deep clean", "", 12, "months", false]
+  ]
+};
+
+/* =========================================================
+   Dates and formatting
+   ========================================================= */
+
+const pad = n => String(n).padStart(2, "0");
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromISO = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
+const todayISO = () => toISO(new Date());
+
+// Local-midnight dates, so DST shifts can't push this off by one.
+const daysBetween = (a, b) => Math.round((fromISO(b) - fromISO(a)) / 86400000);
+
+function addInterval(iso, count, unit) {
+  const d = fromISO(iso);
+  const n = Math.max(1, Math.floor(count) || 1);
+  if (unit === "days") d.setDate(d.getDate() + n);
+  else if (unit === "weeks") d.setDate(d.getDate() + n * 7);
+  else if (unit === "years") d.setFullYear(d.getFullYear() + n);
+  else {
+    // Clamp so 31 Jan + 1 month lands on 28/29 Feb, not 2/3 March.
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + n);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+  }
+  return toISO(d);
+}
+
+function addMonths(iso, n) { return addInterval(iso, n, "months"); }
+
+const shortDate = iso => fromISO(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const longDate  = iso => fromISO(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function money(v) {
+  const n = Number(v) || 0;
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: state.settings.currency,
+      maximumFractionDigits: n % 1 === 0 ? 0 : 2
+    }).format(n);
+  } catch (e) {
+    return n.toFixed(2);
+  }
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+function escapeHTML(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function intervalText(count, unit) {
+  const u = UNITS.find(x => x.id === unit) || UNITS[2];
+  return count === 1 ? `Every ${u.one}` : `Every ${count} ${u.many}`;
+}
+
+/* =========================================================
+   State
+   ========================================================= */
+
+const STORE_KEY = "household-upkeep/v1";
+
+const defaultState = () => ({
+  appliances: [],
+  settings: {
+    dueSoonWindow: 14,
+    currency: (() => {
+      try {
+        const parts = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
+        return (navigator.language || "en-US").match(/GB$/) ? "GBP"
+             : (navigator.language || "").match(/(AU)$/) ? "AUD"
+             : (navigator.language || "").match(/(CA)$/) ? "CAD"
+             : (navigator.language || "").match(/(IE|DE|FR|ES|IT|NL|PT|AT|FI)$/) ? "EUR"
+             : "USD";
+      } catch (e) { return "USD"; }
+    })()
+  }
+});
+
+let state = defaultState();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.appliances)) {
+      state = { ...defaultState(), ...parsed, settings: { ...defaultState().settings, ...(parsed.settings || {}) } };
+    }
+  } catch (e) {
+    console.warn("Could not read saved data", e);
+  }
+}
+
+let saveFailed = false;
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) {
+    if (!saveFailed) {
+      saveFailed = true;
+      toast("Could not save — storage is full or blocked");
+    }
+  }
+}
+
+function commit(message) {
+  save();
+  render();
+  if (message) toast(message);
+}
+
+/* =========================================================
+   Derived values
+   ========================================================= */
+
+const allTasks = () => state.appliances.flatMap(a => a.tasks.map(t => ({ task: t, appliance: a })));
+
+function statusOf(task) {
+  if (task.paused) return { key: "paused", tag: "paused", label: "Paused", stripe: "var(--line-strong)", rank: 4 };
+  const d = daysBetween(todayISO(), task.nextDue);
+  if (d < 0)  return { key: "overdue", tag: "overdue", label: d === -1 ? "1 day overdue" : `${-d} days overdue`, stripe: "var(--danger)", rank: 0, days: d };
+  if (d === 0) return { key: "today", tag: "today", label: "Due today", stripe: "var(--warn)", rank: 1, days: 0 };
+  const soon = state.settings.dueSoonWindow;
+  const label = d === 1 ? "Due tomorrow" : `Due in ${d} days`;
+  if (d <= soon) return { key: "soon", tag: "soon", label, stripe: "var(--warn)", rank: 2, days: d };
+  return { key: "later", tag: "later", label, stripe: "transparent", rank: 3, days: d };
+}
+
+function warrantyOf(a) {
+  if (!a.purchaseDate || !a.warrantyMonths) return null;
+  const end = addMonths(a.purchaseDate, a.warrantyMonths);
+  const d = daysBetween(todayISO(), end);
+  if (d < 0) return { tone: "danger", text: `Warranty expired ${longDate(end)}`, end };
+  if (d <= 60) return { tone: "warn", text: d === 0 ? "Warranty expires today" : `Warranty expires in ${plural(d, "day")} — ${longDate(end)}`, end };
+  return { tone: "ok", text: `Under warranty until ${longDate(end)}`, end };
+}
+
+function ageYears(a) {
+  if (!a.purchaseDate) return null;
+  const p = fromISO(a.purchaseDate), now = new Date();
+  let y = now.getFullYear() - p.getFullYear();
+  const m = now.getMonth() - p.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < p.getDate())) y--;
+  return Math.max(0, y);
+}
+
+const applianceById = id => state.appliances.find(a => a.id === id);
+const serviceTotal = a => a.records.reduce((s, r) => s + (Number(r.cost) || 0), 0);
+const locationOf = a => (a.location || "").trim() || "Unassigned";
+const subtitleOf = a => [a.brand, a.model].map(s => (s || "").trim()).filter(Boolean).join(" · ");
+const displayName = a => (a.name || "").trim() || CAT[a.category].name;
+
+/* =========================================================
+   View state
+   ========================================================= */
+
+let view = { tab: "overview", applianceId: null, filter: "open", search: "", listGroup: "location" };
+let modal = null;
+
+/* =========================================================
+   Small render helpers
+   ========================================================= */
+
+const stampHTML = (a, big) =>
+  `<div class="stamp${big ? " lg" : ""}" style="--cat-h:${CAT[a.category].hue}" aria-hidden="true">${CAT[a.category].code}</div>`;
+
+const tagHTML = st => `<span class="tag ${st.tag}">${escapeHTML(st.label)}</span>`;
+
+function labelled(text) { return `<div class="label">${escapeHTML(text)}</div>`; }
+
+function emptyHTML(mark, title, body, actionHTML) {
+  return `<div class="empty">
+    <div class="mark">${escapeHTML(mark)}</div>
+    <h2>${escapeHTML(title)}</h2>
+    <p>${escapeHTML(body)}</p>
+    ${actionHTML || ""}
+  </div>`;
+}
+
+function taskRowHTML(task, appliance, opts) {
+  const st = statusOf(task);
+  const showAppliance = opts && opts.showAppliance;
+  const cost = task.cost ? `<div class="sub mono">${escapeHTML(money(task.cost))}</div>` : "";
+  return `<div class="row striped" style="--stripe:${st.stripe}" data-open-task="${task.id}" data-appliance="${appliance.id}" role="button" tabindex="0">
+    <div class="grow stack">
+      <div class="title truncate">${escapeHTML(task.title)}</div>
+      ${showAppliance ? `<div class="sub truncate">${escapeHTML(displayName(appliance))}</div>` : ""}
+      <div class="hstack">${tagHTML(st)}<span class="sub">${escapeHTML(intervalText(task.count, task.unit))}</span></div>
+    </div>
+    <div class="trail stack">
+      <div class="sub mono">${escapeHTML(shortDate(task.nextDue))}</div>
+      ${cost}
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   Screens
+   ========================================================= */
+
+function renderTopbar() {
+  const bar = document.getElementById("topbar");
+  if (view.applianceId) {
+    const a = applianceById(view.applianceId);
+    bar.innerHTML = `<button class="back" data-back="1">‹ Back</button>
+      <h1 class="truncate">${escapeHTML(a ? displayName(a) : "Appliance")}</h1>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" data-edit-appliance="${escapeHTML(view.applianceId)}">Edit</button>`;
+    return;
+  }
+  const titles = { overview: "Overview", appliances: "Appliances", maintenance: "Maintenance", settings: "Settings" };
+  const canAdd = view.tab === "overview" || view.tab === "appliances";
+  bar.innerHTML = `<h1>${titles[view.tab]}</h1>
+    <div class="spacer"></div>
+    <span class="wordmark">Upkeep</span>
+    ${canAdd ? `<button class="btn ghost sm" data-add-appliance="1" aria-label="Add appliance">+ Add</button>` : ""}`;
+}
+
+function renderTabbar() {
+  const overdue = allTasks().filter(({ task }) => {
+    const k = statusOf(task).key;
+    return k === "overdue" || k === "today";
+  }).length;
+
+  const tabs = [
+    ["overview", "OV", "Overview"],
+    ["appliances", "AP", "Appliances"],
+    ["maintenance", "MT", "Maintenance"],
+    ["settings", "ST", "Settings"]
+  ];
+
+  document.getElementById("tabbar").innerHTML = tabs.map(([id, glyph, name]) => `
+    <button data-tab="${id}" ${view.tab === id && !view.applianceId ? 'aria-current="page"' : ""}>
+      <span class="glyph">${glyph}${id === "maintenance" && overdue ? `<span class="pip">${overdue}</span>` : ""}</span>
+      <span class="name">${name}</span>
+    </button>`).join("");
+}
+
+function renderOverview() {
+  if (!state.appliances.length) {
+    return emptyHTML("NO UNITS ON FILE", "Nothing tracked yet",
+      "Add your fridge, furnace or washer and Upkeep will tell you when each one is due for service.",
+      `<div class="btn-row" style="margin-top:8px">
+         <button class="btn primary" data-add-appliance="1">Add an appliance</button>
+       </div>
+       <button class="btn ghost sm" data-load-sample="1">or load sample data</button>`);
+  }
+
+  const tasks = allTasks().filter(({ task }) => !task.paused);
+  const attention = tasks.filter(t => statusOf(t.task).rank <= 1).sort((x, y) => x.task.nextDue.localeCompare(y.task.nextDue));
+  const soon = tasks.filter(t => statusOf(t.task).key === "soon").sort((x, y) => x.task.nextDue.localeCompare(y.task.nextDue));
+  const warranties = state.appliances.map(a => ({ a, w: warrantyOf(a) })).filter(x => x.w && x.w.tone === "warn");
+  const aging = state.appliances.filter(a => { const y = ageYears(a); return y != null && y >= CAT[a.category].life; });
+
+  const year = new Date().getFullYear();
+  const yearRecords = state.appliances.flatMap(a => a.records).filter(r => String(r.date).startsWith(String(year)));
+  const spent = yearRecords.reduce((s, r) => s + (Number(r.cost) || 0), 0);
+  const rooms = new Set(state.appliances.map(locationOf)).size;
+
+  // Meter: one segment per attention item, capped, else a clear bar.
+  const segs = 8;
+  const lit = Math.min(segs, attention.length);
+  const meter = Array.from({ length: segs }, (_, i) => {
+    if (!attention.length) return `<i class="clear"></i>`;
+    return `<i class="${i < lit ? (attention.some(t => statusOf(t.task).key === "overdue") ? "on" : "warn") : ""}"></i>`;
+  }).join("");
+
+  const readout = `<div class="readout">
+    ${labelled("Status")}
+    <div class="big">
+      <strong>${attention.length}</strong>
+      <span>${attention.length ? "need attention now" : "all clear"}</span>
+    </div>
+    <div class="meter" aria-hidden="true">${meter}</div>
+    <div class="note">${
+      attention.length
+        ? escapeHTML(`${attention.filter(t => statusOf(t.task).key === "overdue").length} overdue · ${attention.filter(t => statusOf(t.task).key === "today").length} due today`)
+        : escapeHTML(`Next job: ${tasks.length ? tasks.slice().sort((x, y) => x.task.nextDue.localeCompare(y.task.nextDue))[0].task.title : "nothing scheduled"}`)
+    }</div>
+  </div>`;
+
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="label">Next ${state.settings.dueSoonWindow} days</div><div class="v">${soon.length}</div><div class="c">${soon.length ? escapeHTML(soon[0].task.title) : "Nothing coming up"}</div></div>
+    <div class="tile"><div class="label">Appliances</div><div class="v">${state.appliances.length}</div><div class="c">${plural(rooms, "room")}</div></div>
+    <div class="tile"><div class="label">Spent in ${year}</div><div class="v">${escapeHTML(money(spent))}</div><div class="c">${plural(yearRecords.length, "service record")}</div></div>
+    <div class="tile"><div class="label">Scheduled</div><div class="v">${tasks.length}</div><div class="c">across all units</div></div>
+  </div>`;
+
+  let out = readout + tiles;
+
+  if (attention.length) {
+    out += `<section class="section">${labelled("Needs attention")}
+      <div class="plate">${attention.map(t => taskRowHTML(t.task, t.appliance, { showAppliance: true })).join("")}</div>
+      <div class="footnote">Tap a job to mark it done, snooze it or edit the schedule.</div>
+    </section>`;
+  }
+
+  if (soon.length) {
+    out += `<section class="section">${labelled("Coming up")}
+      <div class="plate">${soon.map(t => taskRowHTML(t.task, t.appliance, { showAppliance: true })).join("")}</div>
+    </section>`;
+  }
+
+  if (!attention.length && !soon.length) {
+    out += `<div class="plate"><div class="banner ok"><span class="dot"></span>Nothing due in the next ${plural(state.settings.dueSoonWindow, "day")}.</div></div>`;
+  }
+
+  if (warranties.length) {
+    out += `<section class="section">${labelled("Warranties expiring")}
+      <div class="plate">${warranties.map(({ a, w }) => `
+        <div class="row" data-open-appliance="${a.id}" role="button" tabindex="0">
+          ${stampHTML(a)}
+          <div class="grow stack"><div class="title truncate">${escapeHTML(displayName(a))}</div>
+          <div class="sub" style="color:var(--warn)">${escapeHTML(w.text)}</div></div>
+          <div class="chev">›</div>
+        </div>`).join("")}</div>
+    </section>`;
+  }
+
+  if (aging.length) {
+    out += `<section class="section">${labelled("Past typical service life")}
+      <div class="plate">${aging.map(a => `
+        <div class="row" data-open-appliance="${a.id}" role="button" tabindex="0">
+          ${stampHTML(a)}
+          <div class="grow stack"><div class="title truncate">${escapeHTML(displayName(a))}</div>
+          <div class="sub">${plural(ageYears(a), "year")} old · typical life ${CAT[a.category].life} years</div></div>
+          <div class="chev">›</div>
+        </div>`).join("")}</div>
+      <div class="footnote">Worth budgeting for a replacement before it fails.</div>
+    </section>`;
+  }
+
+  return out;
+}
+
+function renderAppliances() {
+  if (!state.appliances.length) {
+    return emptyHTML("NO UNITS ON FILE", "No appliances yet",
+      "Each appliance carries its own maintenance schedule, warranty and service history.",
+      `<div class="btn-row" style="margin-top:8px"><button class="btn primary" data-add-appliance="1">Add an appliance</button></div>`);
+  }
+
+  const q = view.search.trim().toLowerCase();
+  const matches = state.appliances.filter(a => {
+    if (!q) return true;
+    return [a.name, a.brand, a.model, a.serial, a.location, a.notes, CAT[a.category].name]
+      .join(" ").toLowerCase().includes(q);
+  });
+
+  const controls = `
+    <div class="searchwrap"><input type="text" id="search" placeholder="Name, brand, model or serial" value="${escapeHTML(view.search)}" autocomplete="off"></div>
+    <div class="seg" role="group" aria-label="Group by">
+      ${[["location", "By room"], ["category", "By type"], ["flat", "All"]].map(([id, name]) =>
+        `<button data-group="${id}" aria-pressed="${view.listGroup === id}">${name}</button>`).join("")}
+    </div>`;
+
+  if (!matches.length) {
+    return controls + emptyHTML("NO MATCH", "Nothing found", `No appliance matches “${view.search}”.`);
+  }
+
+  let groups;
+  if (view.listGroup === "flat") {
+    groups = [[plural(matches.length, "appliance"), matches]];
+  } else if (view.listGroup === "category") {
+    const m = new Map();
+    matches.forEach(a => {
+      const k = CAT[a.category].name;
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(a);
+    });
+    groups = [...m.entries()].sort((x, y) => x[0].localeCompare(y[0]));
+  } else {
+    const m = new Map();
+    matches.forEach(a => {
+      const k = locationOf(a);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(a);
+    });
+    groups = [...m.entries()].sort((x, y) => {
+      if (x[0] === "Unassigned") return 1;
+      if (y[0] === "Unassigned") return -1;
+      return x[0].localeCompare(y[0], undefined, { numeric: true });
+    });
+  }
+
+  const body = groups.map(([title, items]) => `
+    <section class="section">${labelled(title)}
+      <div class="plate">${items.map(a => {
+        const next = a.tasks.filter(t => !t.paused).sort((x, y) => x.nextDue.localeCompare(y.nextDue))[0];
+        const w = warrantyOf(a);
+        return `<div class="row" data-open-appliance="${a.id}" role="button" tabindex="0">
+          ${stampHTML(a)}
+          <div class="grow stack">
+            <div class="title truncate">${escapeHTML(displayName(a))}</div>
+            ${subtitleOf(a) ? `<div class="sub truncate mono">${escapeHTML(subtitleOf(a))}</div>` : ""}
+            <div class="hstack">${next ? tagHTML(statusOf(next)) : `<span class="tag later">No schedule</span>`}
+            ${w && w.tone === "warn" ? `<span class="tag today">Warranty</span>` : ""}</div>
+          </div>
+          <div class="chev">›</div>
+        </div>`;
+      }).join("")}</div>
+    </section>`).join("");
+
+  return controls + body;
+}
+
+function renderMaintenance() {
+  const everything = allTasks();
+  if (!everything.length) {
+    return emptyHTML("NO JOBS", "Nothing scheduled",
+      state.appliances.length
+        ? "Open an appliance and add a maintenance job to start tracking it."
+        : "Add an appliance first — Upkeep will suggest a schedule for it.",
+      state.appliances.length ? "" : `<div class="btn-row" style="margin-top:8px"><button class="btn primary" data-add-appliance="1">Add an appliance</button></div>`);
+  }
+
+  const q = view.search.trim().toLowerCase();
+  const visible = everything.filter(({ task, appliance }) => {
+    const st = statusOf(task);
+    if (view.filter === "open" && task.paused) return false;
+    if (view.filter === "overdue" && st.rank > 1) return false;
+    if (!q) return true;
+    return [task.title, task.details, task.part, displayName(appliance)].join(" ").toLowerCase().includes(q);
+  });
+
+  const controls = `
+    <div class="seg" role="group" aria-label="Filter">
+      ${[["open", "Open"], ["overdue", "Needs attention"], ["all", "All"]].map(([id, name]) =>
+        `<button data-filter="${id}" aria-pressed="${view.filter === id}">${name}</button>`).join("")}
+    </div>
+    <div class="searchwrap"><input type="text" id="search" placeholder="Job or appliance" value="${escapeHTML(view.search)}" autocomplete="off"></div>`;
+
+  if (!visible.length) {
+    return controls + emptyHTML("CLEAR", q ? "Nothing found" : "All clear",
+      q ? `No job matches “${view.search}”.` : "Nothing matches this filter right now.");
+  }
+
+  const buckets = [
+    ["Overdue",      t => statusOf(t).key === "overdue"],
+    ["Today",        t => statusOf(t).key === "today"],
+    ["Next 7 days",  t => { const d = statusOf(t).days; return !t.paused && d >= 1 && d <= 7; }],
+    ["Next 30 days", t => { const d = statusOf(t).days; return !t.paused && d >= 8 && d <= 30; }],
+    ["Later",        t => { const d = statusOf(t).days; return !t.paused && d > 30; }],
+    ["Paused",       t => t.paused]
+  ];
+
+  return controls + buckets.map(([title, test]) => {
+    const items = visible.filter(({ task }) => test(task)).sort((x, y) => x.task.nextDue.localeCompare(y.task.nextDue));
+    if (!items.length) return "";
+    return `<section class="section">${labelled(title)}
+      <div class="plate">${items.map(t => taskRowHTML(t.task, t.appliance, { showAppliance: true })).join("")}</div>
+    </section>`;
+  }).join("");
+}
+
+function renderDetail() {
+  const a = applianceById(view.applianceId);
+  if (!a) { view.applianceId = null; return renderAppliances(); }
+
+  const w = warrantyOf(a);
+  const age = ageYears(a);
+  const tasks = a.tasks.slice().sort((x, y) => {
+    const r = statusOf(x).rank - statusOf(y).rank;
+    return r !== 0 ? r : x.nextDue.localeCompare(y.nextDue);
+  });
+  const records = a.records.slice().sort((x, y) => y.date.localeCompare(x.date));
+
+  let out = `<div class="plate">
+    <div class="hero">
+      ${stampHTML(a, true)}
+      <div class="stack">
+        <h2>${escapeHTML(displayName(a))}</h2>
+        ${subtitleOf(a) ? `<div class="meta mono">${escapeHTML(subtitleOf(a))}</div>` : ""}
+        <div class="meta">${escapeHTML(locationOf(a))}</div>
+      </div>
+    </div>
+    ${w ? `<div class="banner ${w.tone}"><span class="dot"></span>${escapeHTML(w.text)}</div>` : ""}
+  </div>`;
+
+  out += `<section class="section">${labelled("Maintenance")}
+    <div class="plate">
+      ${tasks.length
+        ? tasks.map(t => taskRowHTML(t, a, {})).join("")
+        : `<div class="notes" style="color:var(--muted)">No maintenance scheduled yet.</div>`}
+      <button class="addrow" data-add-task="${a.id}">+ Add a maintenance job</button>
+    </div>
+    ${tasks.length ? `<div class="footnote">Tap a job for done / snooze / edit.</div>` : ""}
+  </section>`;
+
+  out += `<section class="section">${labelled("Service history")}
+    <div class="plate">
+      ${records.length ? records.map(r => `
+        <div class="row" data-edit-record="${r.id}" data-appliance="${a.id}" role="button" tabindex="0">
+          <div class="grow stack">
+            <div class="title truncate">${escapeHTML(r.summary || (KINDS.find(k => k.id === r.kind) || KINDS[0]).name)}</div>
+            <div class="sub mono">${escapeHTML(longDate(r.date))} · ${escapeHTML((r.provider || "").trim() || "DIY")}</div>
+          </div>
+          <div class="trail sub mono">${r.cost ? escapeHTML(money(r.cost)) : ""}</div>
+        </div>`).join("")
+        : `<div class="notes" style="color:var(--muted)">Nothing logged yet.</div>`}
+      <button class="addrow" data-add-record="${a.id}">+ Log a service or repair</button>
+    </div>
+    ${records.length ? `<div class="footnote">Total spent on service: ${escapeHTML(money(serviceTotal(a)))}</div>` : ""}
+  </section>`;
+
+  const rows = [
+    ["Type", CAT[a.category].name],
+    ["Brand", a.brand],
+    ["Model", a.model, true],
+    ["Serial", a.serial, true],
+    ["Purchased", a.purchaseDate ? longDate(a.purchaseDate) : ""],
+    ["Purchase price", a.price ? money(a.price) : ""],
+    ["Age", age != null ? plural(age, "year") : ""],
+    ["Total cost of ownership", (Number(a.price) || 0) + serviceTotal(a) > 0 ? money((Number(a.price) || 0) + serviceTotal(a)) : ""]
+  ].filter(r => r[1]);
+
+  out += `<section class="section">${labelled("Details")}
+    <dl class="plate" style="margin:0">
+      ${rows.map(([k, v, isMono]) => `<div class="kv"><dt>${escapeHTML(k)}</dt><dd${isMono ? ' class="mono"' : ""}>${escapeHTML(v)}</dd></div>`).join("")}
+    </dl>
+  </section>`;
+
+  if ((a.notes || "").trim()) {
+    out += `<section class="section">${labelled("Notes")}
+      <div class="plate"><div class="notes">${escapeHTML(a.notes)}</div></div></section>`;
+  }
+
+  out += `<button class="btn danger block" data-delete-appliance="${a.id}" style="margin-top:4px">Delete this appliance</button>`;
+  return out;
+}
+
+function renderSettings() {
+  const taskCount = allTasks().length;
+  const recordCount = state.appliances.reduce((s, a) => s + a.records.length, 0);
+  const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "INR"];
+  if (!currencies.includes(state.settings.currency)) currencies.unshift(state.settings.currency);
+
+  return `
+  <section class="section">${labelled("Display")}
+    <div class="plate">
+      <div class="switch">
+        <span>“Due soon” window</span>
+        <select id="window-select" style="width:auto">
+          ${[7, 14, 21, 30, 45, 60, 90].map(n => `<option value="${n}" ${state.settings.dueSoonWindow === n ? "selected" : ""}>${n} days</option>`).join("")}
+        </select>
+      </div>
+      <div class="switch" style="border-top:1px solid var(--line)">
+        <span>Currency</span>
+        <select id="currency-select" style="width:auto">
+          ${currencies.map(c => `<option value="${c}" ${state.settings.currency === c ? "selected" : ""}>${c}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">${labelled("Your data")}
+    <dl class="plate" style="margin:0">
+      <div class="kv"><dt>Appliances</dt><dd class="num">${state.appliances.length}</dd></div>
+      <div class="kv"><dt>Maintenance jobs</dt><dd class="num">${taskCount}</dd></div>
+      <div class="kv"><dt>Service records</dt><dd class="num">${recordCount}</dd></div>
+    </dl>
+    <div class="plate">
+      <button class="addrow" data-export="json" ${state.appliances.length ? "" : "disabled"}>Copy a backup (JSON)</button>
+      <button class="addrow" data-export="csv" ${state.appliances.length ? "" : "disabled"}>Copy service history (CSV)</button>
+      ${state.appliances.length ? "" : `<button class="addrow" data-load-sample="1">Load sample data</button>`}
+    </div>
+    <div class="footnote">Everything lives in this browser on this device. Nothing is uploaded anywhere — which also means clearing your browser data will erase it, so copy a backup somewhere safe now and then.</div>
+  </section>
+
+  <section class="section">${labelled("Install")}
+    <div class="plate"><div class="notes" style="color:var(--muted);font-size:13.5px">On iPhone, tap the Share button in Safari, then <strong>Add to Home Screen</strong>. Upkeep then opens full-screen from your home screen like any other app.</div></div>
+  </section>
+
+  ${state.appliances.length ? `<button class="btn danger block" data-reset="1">Delete all data</button>` : ""}
+  <div class="footnote" style="text-align:center">Household Upkeep · data stored locally</div>`;
+}
+
+function render() {
+  renderTopbar();
+  renderTabbar();
+  const main = document.getElementById("main");
+  const scroll = window.scrollY;
+
+  if (view.applianceId) main.innerHTML = renderDetail();
+  else if (view.tab === "overview") main.innerHTML = renderOverview();
+  else if (view.tab === "appliances") main.innerHTML = renderAppliances();
+  else if (view.tab === "maintenance") main.innerHTML = renderMaintenance();
+  else main.innerHTML = renderSettings();
+
+  window.scrollTo(0, Math.min(scroll, document.body.scrollHeight));
+}
+
+/* =========================================================
+   Sheets (modals)
+   ========================================================= */
+
+function openSheet(html) {
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `<div class="scrim" data-scrim="1"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.body.style.overflow = "hidden";
+  const first = root.querySelector("input, select, textarea");
+  if (first && first.type !== "date") setTimeout(() => first.focus(), 60);
+}
+
+function closeSheet() {
+  document.getElementById("modal-root").innerHTML = "";
+  document.body.style.overflow = "";
+  modal = null;
+}
+
+function sheetBar(title, saveLabel) {
+  return `<div class="sheet-bar">
+    <button data-close="1">Cancel</button>
+    <h2>${escapeHTML(title)}</h2>
+    <button class="strong" data-save="1">${escapeHTML(saveLabel || "Save")}</button>
+  </div>`;
+}
+
+/* ---- appliance form ---- */
+
+function applianceSheet(existing) {
+  const a = existing || { category: "hvac", warrantyMonths: 12 };
+  modal = {
+    kind: "appliance",
+    id: existing ? existing.id : null,
+    category: a.category,
+    picked: new Set(existing ? [] : (TEMPLATES[a.category] || []).filter(t => t[4]).map(t => t[0]))
+  };
+  renderApplianceSheet(a);
+}
+
+function renderApplianceSheet(a) {
+  const isNew = !modal.id;
+  const cat = modal.category;
+  const templates = TEMPLATES[cat] || [];
+
+  const suggestions = isNew ? `
+    <div class="field">
+      ${labelled("Suggested schedule")}
+      <div class="plate">
+        ${templates.map(([title, details, count, unit]) => `
+          <button type="button" class="pick" data-pick="${escapeHTML(title)}" aria-pressed="${modal.picked.has(title)}">
+            <span class="box">✓</span>
+            <span class="stack"><span class="t">${escapeHTML(title)}</span>
+            <span class="s">${escapeHTML(intervalText(count, unit))}${details ? " · " + escapeHTML(details) : ""}</span></span>
+          </button>`).join("")}
+      </div>
+      <div class="footnote">Ticked jobs become recurring reminders. You can change or remove any of them later.</div>
+    </div>` : "";
+
+  openSheet(sheetBar(isNew ? "New appliance" : "Edit appliance") + `
+    <div class="sheet-body">
+      <div class="field">${labelled("Name")}
+        <input type="text" id="f-name" value="${escapeHTML(a.name || "")}" placeholder="Kitchen fridge" autocapitalize="words"></div>
+
+      <div class="field">${labelled("Type")}
+        <select id="f-category">
+          ${CATEGORIES.map(c => `<option value="${c.id}" ${cat === c.id ? "selected" : ""}>${c.name}</option>`).join("")}
+        </select></div>
+
+      <div class="field">${labelled("Room")}
+        <input type="text" id="f-location" value="${escapeHTML(a.location || "")}" placeholder="Kitchen" autocapitalize="words"></div>
+
+      <div class="split">
+        <div class="field">${labelled("Brand")}
+          <input type="text" id="f-brand" value="${escapeHTML(a.brand || "")}" autocapitalize="words"></div>
+        <div class="field">${labelled("Model")}
+          <input type="text" class="mono-in" id="f-model" value="${escapeHTML(a.model || "")}" autocapitalize="characters" autocorrect="off" spellcheck="false"></div>
+      </div>
+
+      <div class="field">${labelled("Serial number")}
+        <input type="text" class="mono-in" id="f-serial" value="${escapeHTML(a.serial || "")}" autocapitalize="characters" autocorrect="off" spellcheck="false"></div>
+
+      <div class="split">
+        <div class="field">${labelled("Purchased")}
+          <input type="date" id="f-purchase" value="${escapeHTML(a.purchaseDate || "")}" max="${todayISO()}"></div>
+        <div class="field">${labelled("Price paid")}
+          <input type="number" id="f-price" value="${a.price != null ? escapeHTML(a.price) : ""}" inputmode="decimal" min="0" step="0.01"></div>
+      </div>
+
+      <div class="field">${labelled("Warranty length")}
+        <select id="f-warranty">
+          <option value="0" ${!Number(a.warrantyMonths) ? "selected" : ""}>Not tracked</option>
+          ${[6, 12, 24, 36, 60, 84, 120, 240].map(m => `<option value="${m}" ${Number(a.warrantyMonths) === m ? "selected" : ""}>${m < 24 ? plural(m, "month") : plural(m / 12, "year")}</option>`).join("")}
+        </select>
+        <div class="footnote">Needs a purchase date to count down.</div></div>
+
+      ${suggestions}
+
+      <div class="field">${labelled("Notes")}
+        <textarea id="f-notes" placeholder="Filter sizes, installer phone number, quirks…">${escapeHTML(a.notes || "")}</textarea></div>
+    </div>`);
+}
+
+function saveApplianceSheet() {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  const name = val("f-name").trim();
+  const category = val("f-category");
+
+  if (!name) { toast("Give the appliance a name"); return; }
+
+  const fields = {
+    name,
+    category,
+    location: val("f-location").trim(),
+    brand: val("f-brand").trim(),
+    model: val("f-model").trim(),
+    serial: val("f-serial").trim(),
+    purchaseDate: val("f-purchase") || null,
+    price: val("f-price") ? Number(val("f-price")) : null,
+    warrantyMonths: Number(val("f-warranty")) || 0,
+    notes: val("f-notes")
+  };
+
+  if (modal.id) {
+    Object.assign(applianceById(modal.id), fields);
+    closeSheet();
+    commit("Saved");
+  } else {
+    const a = { id: uid(), ...fields, tasks: [], records: [] };
+    (TEMPLATES[category] || []).forEach(([title, details, count, unit]) => {
+      if (!modal.picked.has(title)) return;
+      a.tasks.push({
+        id: uid(), title, details, count, unit,
+        nextDue: addInterval(todayISO(), count, unit),
+        lastDone: null, paused: false, part: "", cost: null
+      });
+    });
+    state.appliances.push(a);
+    view.applianceId = a.id;
+    closeSheet();
+    commit(a.tasks.length ? `Added with ${plural(a.tasks.length, "job")}` : "Added");
+  }
+}
+
+/* ---- task form ---- */
+
+function taskSheet(applianceId, taskId) {
+  const a = applianceById(applianceId);
+  const t = taskId ? a.tasks.find(x => x.id === taskId) : null;
+  modal = { kind: "task", applianceId, id: taskId };
+  const d = t || { title: "", details: "", count: 3, unit: "months", nextDue: addInterval(todayISO(), 3, "months"), part: "", cost: null, paused: false };
+
+  openSheet(sheetBar(t ? "Edit job" : "New job") + `
+    <div class="sheet-body">
+      <div class="field">${labelled("What needs doing")}
+        <input type="text" id="t-title" value="${escapeHTML(d.title)}" placeholder="Replace air filter"></div>
+
+      <div class="field">${labelled("Details")}
+        <textarea id="t-details" placeholder="Instructions worth remembering">${escapeHTML(d.details || "")}</textarea></div>
+
+      <div class="field">${labelled("Repeat")}
+        <div class="split tight">
+          <input type="number" id="t-count" value="${d.count}" min="1" max="60" inputmode="numeric">
+          <select id="t-unit">${UNITS.map(u => `<option value="${u.id}" ${d.unit === u.id ? "selected" : ""}>${u.many}</option>`).join("")}</select>
+        </div></div>
+
+      <div class="field">${labelled("Next due")}
+        <input type="date" id="t-due" value="${escapeHTML(d.nextDue)}"></div>
+
+      <div class="split">
+        <div class="field">${labelled("Part number")}
+          <input type="text" class="mono-in" id="t-part" value="${escapeHTML(d.part || "")}" autocapitalize="characters" autocorrect="off" spellcheck="false"></div>
+        <div class="field">${labelled("Typical cost")}
+          <input type="number" id="t-cost" value="${d.cost != null ? escapeHTML(d.cost) : ""}" inputmode="decimal" min="0" step="0.01"></div>
+      </div>
+
+      <div class="plate"><label class="switch"><span>Pause this job</span>
+        <input type="checkbox" id="t-paused" ${d.paused ? "checked" : ""}></label></div>
+
+      ${!t ? `<div class="field">${labelled("Or start from a common job")}
+        <div class="plate">${(TEMPLATES[a.category] || []).map(([title, details, count, unit]) => `
+          <button type="button" class="pick" data-fill="${escapeHTML(title)}">
+            <span class="stack"><span class="t">${escapeHTML(title)}</span>
+            <span class="s">${escapeHTML(intervalText(count, unit))}</span></span>
+          </button>`).join("")}</div></div>` : ""}
+
+      ${t && t.lastDone ? `<div class="footnote">Last done ${escapeHTML(longDate(t.lastDone))}.</div>` : ""}
+      ${t ? `<button class="btn danger block" data-delete-task="1">Delete this job</button>` : ""}
+    </div>`);
+}
+
+function saveTaskSheet() {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  const title = val("t-title").trim();
+  if (!title) { toast("Give the job a name"); return; }
+
+  const a = applianceById(modal.applianceId);
+  const fields = {
+    title,
+    details: val("t-details"),
+    count: Math.max(1, Number(val("t-count")) || 1),
+    unit: val("t-unit"),
+    nextDue: val("t-due") || todayISO(),
+    part: val("t-part").trim(),
+    cost: val("t-cost") ? Number(val("t-cost")) : null,
+    paused: document.getElementById("t-paused").checked
+  };
+
+  if (modal.id) Object.assign(a.tasks.find(x => x.id === modal.id), fields);
+  else a.tasks.push({ id: uid(), lastDone: null, ...fields });
+
+  closeSheet();
+  commit("Saved");
+}
+
+/* ---- task actions sheet ---- */
+
+function taskActionSheet(applianceId, taskId) {
+  const a = applianceById(applianceId);
+  const t = a.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  const st = statusOf(t);
+
+  openSheet(`<div class="sheet-bar"><button data-close="1">Close</button><h2>${escapeHTML(t.title)}</h2><span style="width:44px"></span></div>
+    <div class="sheet-body">
+      <div class="plate">
+        <div class="kv"><dt>Appliance</dt><dd>${escapeHTML(displayName(a))}</dd></div>
+        <div class="kv"><dt>Status</dt><dd>${escapeHTML(st.label)}</dd></div>
+        <div class="kv"><dt>Due</dt><dd class="mono">${escapeHTML(longDate(t.nextDue))}</dd></div>
+        <div class="kv"><dt>Repeats</dt><dd>${escapeHTML(intervalText(t.count, t.unit))}</dd></div>
+        ${t.part ? `<div class="kv"><dt>Part</dt><dd class="mono">${escapeHTML(t.part)}</dd></div>` : ""}
+        ${t.lastDone ? `<div class="kv"><dt>Last done</dt><dd class="mono">${escapeHTML(longDate(t.lastDone))}</dd></div>` : ""}
+      </div>
+      ${t.details ? `<div class="plate"><div class="notes">${escapeHTML(t.details)}</div></div>` : ""}
+      <button class="btn primary block" data-complete="${t.id}" data-appliance="${a.id}">Mark done today</button>
+      <div class="btn-row">
+        <button class="btn" data-snooze="${t.id}" data-appliance="${a.id}">Snooze a week</button>
+        <button class="btn" data-toggle-pause="${t.id}" data-appliance="${a.id}">${t.paused ? "Resume" : "Pause"}</button>
+      </div>
+      <button class="btn block" data-edit-task="${t.id}" data-appliance="${a.id}">Edit schedule</button>
+    </div>`);
+}
+
+/* ---- completion sheet ---- */
+
+function completeSheet(applianceId, taskId) {
+  const a = applianceById(applianceId);
+  const t = a.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  modal = { kind: "complete", applianceId, id: taskId };
+
+  openSheet(sheetBar("Mark done", "Done") + `
+    <div class="sheet-body">
+      <div class="plate">
+        <div class="kv"><dt>Job</dt><dd>${escapeHTML(t.title)}</dd></div>
+        <div class="kv"><dt>Appliance</dt><dd>${escapeHTML(displayName(a))}</dd></div>
+      </div>
+      <div class="field">${labelled("Completed on")}
+        <input type="date" id="c-date" value="${todayISO()}" max="${todayISO()}"></div>
+      <div class="split">
+        <div class="field">${labelled("Cost")}
+          <input type="number" id="c-cost" inputmode="decimal" min="0" step="0.01" value="${t.cost != null ? escapeHTML(t.cost) : ""}"></div>
+        <div class="field">${labelled("Who did it")}
+          <input type="text" id="c-provider" placeholder="DIY" autocapitalize="words"></div>
+      </div>
+      <div class="field">${labelled("Notes")}
+        <textarea id="c-notes" placeholder="Anything worth remembering"></textarea></div>
+      <div class="footnote" id="c-next">Next due ${escapeHTML(longDate(addInterval(todayISO(), t.count, t.unit)))}.</div>
+    </div>`);
+
+  const dateInput = document.getElementById("c-date");
+  dateInput.addEventListener("change", () => {
+    const when = dateInput.value || todayISO();
+    document.getElementById("c-next").textContent = `Next due ${longDate(addInterval(when, t.count, t.unit))}.`;
+  });
+}
+
+function saveCompleteSheet() {
+  const a = applianceById(modal.applianceId);
+  const t = a.tasks.find(x => x.id === modal.id);
+  const when = document.getElementById("c-date").value || todayISO();
+  const cost = document.getElementById("c-cost").value;
+  const provider = document.getElementById("c-provider").value.trim();
+  const notes = document.getElementById("c-notes").value;
+
+  t.lastDone = when;
+  t.nextDue = addInterval(when, t.count, t.unit);
+
+  a.records.push({
+    id: uid(), date: when, kind: "routine",
+    summary: t.title, details: notes,
+    cost: cost ? Number(cost) : 0, provider
+  });
+
+  closeSheet();
+  commit(`Done — next due ${shortDate(t.nextDue)}`);
+}
+
+/* ---- service record form ---- */
+
+function recordSheet(applianceId, recordId) {
+  const a = applianceById(applianceId);
+  const r = recordId ? a.records.find(x => x.id === recordId) : null;
+  modal = { kind: "record", applianceId, id: recordId };
+  const d = r || { date: todayISO(), kind: "repair", summary: "", details: "", cost: null, provider: "" };
+
+  openSheet(sheetBar(r ? "Edit entry" : "Log service") + `
+    <div class="sheet-body">
+      <div class="field">${labelled("What happened")}
+        <input type="text" id="r-summary" value="${escapeHTML(d.summary)}" placeholder="Replaced drain pump"></div>
+      <div class="field">${labelled("Type")}
+        <select id="r-kind">${KINDS.map(k => `<option value="${k.id}" ${d.kind === k.id ? "selected" : ""}>${k.name}</option>`).join("")}</select></div>
+      <div class="field">${labelled("Date")}
+        <input type="date" id="r-date" value="${escapeHTML(d.date)}" max="${todayISO()}"></div>
+      <div class="split">
+        <div class="field">${labelled("Cost")}
+          <input type="number" id="r-cost" value="${d.cost != null && d.cost !== 0 ? escapeHTML(d.cost) : ""}" inputmode="decimal" min="0" step="0.01"></div>
+        <div class="field">${labelled("Who did it")}
+          <input type="text" id="r-provider" value="${escapeHTML(d.provider || "")}" placeholder="DIY" autocapitalize="words"></div>
+      </div>
+      <div class="field">${labelled("Notes")}
+        <textarea id="r-details" placeholder="Parts used, findings, follow-up…">${escapeHTML(d.details || "")}</textarea></div>
+      ${r ? `<button class="btn danger block" data-delete-record="1">Delete this entry</button>` : ""}
+    </div>`);
+}
+
+function saveRecordSheet() {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  const summary = val("r-summary").trim();
+  if (!summary) { toast("Say what happened"); return; }
+
+  const a = applianceById(modal.applianceId);
+  const fields = {
+    date: val("r-date") || todayISO(),
+    kind: val("r-kind"),
+    summary,
+    details: val("r-details"),
+    cost: val("r-cost") ? Number(val("r-cost")) : 0,
+    provider: val("r-provider").trim()
+  };
+
+  if (modal.id) Object.assign(a.records.find(x => x.id === modal.id), fields);
+  else a.records.push({ id: uid(), ...fields });
+
+  closeSheet();
+  commit("Logged");
+}
+
+/* =========================================================
+   Export, sample data, toast
+   ========================================================= */
+
+/* The artifact sandbox blocks script-started downloads, so a backup is
+   handed over as selectable text plus a copy button instead of a file. */
+function textSheet(title, note, text) {
+  modal = { kind: "text" };
+  openSheet(`<div class="sheet-bar"><button data-close="1">Close</button><h2>${escapeHTML(title)}</h2><button class="strong" data-copy="1">Copy</button></div>
+    <div class="sheet-body">
+      <div class="footnote">${escapeHTML(note)}</div>
+      <textarea id="export-text" readonly rows="14" class="mono" style="font-size:12px;min-height:220px">${escapeHTML(text)}</textarea>
+    </div>`);
+  const box = document.getElementById("export-text");
+  box.focus();
+  box.setSelectionRange(0, 0);
+}
+
+async function copyExportText() {
+  const box = document.getElementById("export-text");
+  if (!box) return;
+  box.select();
+  box.setSelectionRange(0, box.value.length);
+  try {
+    await navigator.clipboard.writeText(box.value);
+    toast("Copied");
+    return;
+  } catch (e) { /* fall through to the legacy path */ }
+  try {
+    if (document.execCommand("copy")) { toast("Copied"); return; }
+  } catch (e) { /* ignore */ }
+  toast("Select the text and copy it manually");
+}
+
+function exportJSON() {
+  textSheet("Backup", "Paste this into a note or email to keep a copy of everything.",
+    JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2));
+}
+
+function csvField(v) {
+  const s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+  return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportCSV() {
+  const header = ["Date", "Appliance", "Room", "Type", "Summary", "Who", "Cost", "Notes"];
+  const body = [];
+  state.appliances.forEach(a => a.records.forEach(r => body.push([
+    r.date, displayName(a), locationOf(a),
+    (KINDS.find(k => k.id === r.kind) || KINDS[0]).name,
+    r.summary, (r.provider || "").trim() || "DIY",
+    (Number(r.cost) || 0).toFixed(2), r.details
+  ])));
+  body.sort((x, y) => y[0].localeCompare(x[0]));
+  const csv = [header, ...body].map(r => r.map(csvField).join(",")).join("\n");
+  textSheet("Service history", "Paste this into a spreadsheet — it will split into columns.", csv);
+}
+
+/* An in-page confirmation, because confirm() is unreliable in a sandbox. */
+let pendingConfirm = null;
+function askConfirm(title, body, actionLabel, onYes) {
+  pendingConfirm = onYes;
+  modal = { kind: "confirm" };
+  openSheet(`<div class="sheet-bar"><button data-close="1">Cancel</button><h2>${escapeHTML(title)}</h2><span style="width:52px"></span></div>
+    <div class="sheet-body">
+      <div class="plate"><div class="notes">${escapeHTML(body)}</div></div>
+      <button class="btn danger block" data-confirm-yes="1">${escapeHTML(actionLabel)}</button>
+      <button class="btn block" data-close="1">Keep it</button>
+    </div>`);
+}
+
+function loadSample() {
+  const day = n => toISO(new Date(Date.now() + n * 86400000));
+  const yearsAgo = n => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return toISO(d); };
+
+  state.appliances = [
+    {
+      id: uid(), name: "Furnace", category: "hvac", brand: "Carrier", model: "59SC5A080E17",
+      serial: "4218A09412", location: "Basement", purchaseDate: yearsAgo(6), price: 4250,
+      warrantyMonths: 120, notes: "Filter size 16x25x4. Installer: Northline Heating, (555) 019-4417.",
+      tasks: [
+        { id: uid(), title: "Replace air filter", details: "MERV 11, 16x25x4.", count: 3, unit: "months", nextDue: day(-8), lastDone: day(-100), paused: false, part: "FILCCCAR0016", cost: 32 },
+        { id: uid(), title: "Annual professional tune-up", details: "Book before October.", count: 12, unit: "months", nextDue: day(41), lastDone: day(-320), paused: false, part: "", cost: 189 }
+      ],
+      records: [
+        { id: uid(), date: day(-100), kind: "routine", summary: "Replace air filter", details: "", cost: 32, provider: "" },
+        { id: uid(), date: day(-320), kind: "inspection", summary: "Annual service and safety inspection", details: "Inducer motor bearings noted as noisy — monitor.", cost: 189, provider: "Northline Heating" }
+      ]
+    },
+    {
+      id: uid(), name: "Dishwasher", category: "dishwasher", brand: "Bosch", model: "SHPM88Z75N",
+      serial: "FD9812 004321", location: "Kitchen", purchaseDate: yearsAgo(2), price: 1099,
+      warrantyMonths: 24, notes: "",
+      tasks: [
+        { id: uid(), title: "Clean filter", details: "Twist out the bottom filter and scrub the mesh.", count: 1, unit: "months", nextDue: day(2), lastDone: day(-28), paused: false, part: "", cost: null },
+        { id: uid(), title: "Run cleaning cycle", details: "", count: 3, unit: "months", nextDue: day(19), lastDone: null, paused: false, part: "", cost: 8 }
+      ],
+      records: [{ id: uid(), date: day(-28), kind: "routine", summary: "Clean filter", details: "", cost: 0, provider: "" }]
+    },
+    {
+      id: uid(), name: "Washing Machine", category: "washer", brand: "LG", model: "WM4000HWA",
+      serial: "", location: "Laundry", purchaseDate: yearsAgo(4), price: 949, warrantyMonths: 12,
+      notes: "Front loader — leave the door ajar between washes.",
+      tasks: [
+        { id: uid(), title: "Run tub clean cycle", details: "", count: 1, unit: "months", nextDue: day(-2), lastDone: day(-32), paused: false, part: "", cost: null },
+        { id: uid(), title: "Inspect fill hoses", details: "Replace rubber hoses at five years.", count: 12, unit: "months", nextDue: day(120), lastDone: null, paused: false, part: "", cost: null }
+      ],
+      records: [{ id: uid(), date: day(-210), kind: "repair", summary: "Replaced drain pump", details: "Pump seized after a coin got past the filter.", cost: 214, provider: "Halstead Appliance Repair" }]
+    },
+    {
+      id: uid(), name: "Water Heater", category: "waterHeater", brand: "Rheem", model: "XE50T10H45U0",
+      serial: "", location: "Garage", purchaseDate: yearsAgo(9), price: 1380, warrantyMonths: 120,
+      notes: "50 gallon. Approaching end of life — start pricing replacements.",
+      tasks: [
+        { id: uid(), title: "Flush tank sediment", details: "Drain from the bottom valve until it runs clear.", count: 12, unit: "months", nextDue: day(-45), lastDone: null, paused: false, part: "", cost: null },
+        { id: uid(), title: "Inspect anode rod", details: "", count: 3, unit: "years", nextDue: day(300), lastDone: null, paused: false, part: "", cost: null }
+      ],
+      records: []
+    }
+  ];
+  commit("Sample data loaded");
+}
+
+let toastTimer = null;
+function toast(message) {
+  const existing = document.querySelector(".toast");
+  if (existing) existing.remove();
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.textContent = message;
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 2400);
+}
+
+/* =========================================================
+   Events
+   ========================================================= */
+
+function goTab(tab) {
+  view.tab = tab;
+  view.applianceId = null;
+  view.search = "";
+  window.scrollTo(0, 0);
+  render();
+}
+
+function openAppliance(id) {
+  view.applianceId = id;
+  window.scrollTo(0, 0);
+  render();
+}
+
+document.addEventListener("click", event => {
+  const el = event.target.closest("[data-tab],[data-back],[data-add-appliance],[data-open-appliance],[data-open-task]," +
+    "[data-edit-appliance],[data-add-task],[data-edit-task],[data-add-record],[data-edit-record],[data-close],[data-save]," +
+    "[data-scrim],[data-pick],[data-fill],[data-complete],[data-snooze],[data-toggle-pause],[data-delete-task]," +
+    "[data-delete-record],[data-delete-appliance],[data-export],[data-load-sample],[data-reset],[data-group],[data-filter]," +
+    "[data-copy],[data-confirm-yes]");
+  if (!el) return;
+
+  const d = el.dataset;
+
+  // Scrim only closes when the backdrop itself is clicked.
+  if (d.scrim !== undefined && event.target !== el) return;
+
+  if (d.tab) return goTab(d.tab);
+  if (d.back !== undefined) { view.applianceId = null; return render(); }
+  if (d.group) { view.listGroup = d.group; return render(); }
+  if (d.filter) { view.filter = d.filter; return render(); }
+
+  if (d.addAppliance !== undefined) return applianceSheet(null);
+  if (d.openAppliance) return openAppliance(d.openAppliance);
+  if (d.editAppliance) return applianceSheet(applianceById(d.editAppliance));
+  if (d.openTask) return taskActionSheet(d.appliance, d.openTask);
+  if (d.addTask) return taskSheet(d.addTask, null);
+  if (d.editTask) return taskSheet(d.appliance, d.editTask);
+  if (d.addRecord) return recordSheet(d.addRecord, null);
+  if (d.editRecord) return recordSheet(d.appliance, d.editRecord);
+  if (d.complete) return completeSheet(d.appliance, d.complete);
+
+  if (d.snooze) {
+    const a = applianceById(d.appliance);
+    const t = a.tasks.find(x => x.id === d.snooze);
+    const base = t.nextDue > todayISO() ? t.nextDue : todayISO();
+    t.nextDue = addInterval(base, 7, "days");
+    closeSheet();
+    return commit(`Snoozed to ${shortDate(t.nextDue)}`);
+  }
+
+  if (d.togglePause) {
+    const a = applianceById(d.appliance);
+    const t = a.tasks.find(x => x.id === d.togglePause);
+    t.paused = !t.paused;
+    closeSheet();
+    return commit(t.paused ? "Paused" : "Resumed");
+  }
+
+  if (d.close !== undefined || d.scrim !== undefined) return closeSheet();
+
+  if (d.save !== undefined) {
+    if (modal.kind === "appliance") return saveApplianceSheet();
+    if (modal.kind === "task") return saveTaskSheet();
+    if (modal.kind === "record") return saveRecordSheet();
+    if (modal.kind === "complete") return saveCompleteSheet();
+    return;
+  }
+
+  if (d.pick) {
+    if (modal.picked.has(d.pick)) modal.picked.delete(d.pick);
+    else modal.picked.add(d.pick);
+    el.setAttribute("aria-pressed", modal.picked.has(d.pick));
+    return;
+  }
+
+  if (d.fill) {
+    const a = applianceById(modal.applianceId);
+    const tpl = (TEMPLATES[a.category] || []).find(t => t[0] === d.fill);
+    if (!tpl) return;
+    document.getElementById("t-title").value = tpl[0];
+    document.getElementById("t-details").value = tpl[1];
+    document.getElementById("t-count").value = tpl[2];
+    document.getElementById("t-unit").value = tpl[3];
+    document.getElementById("t-due").value = addInterval(todayISO(), tpl[2], tpl[3]);
+    return;
+  }
+
+  if (d.deleteTask !== undefined) {
+    const a = applianceById(modal.applianceId);
+    a.tasks = a.tasks.filter(x => x.id !== modal.id);
+    closeSheet();
+    return commit("Job deleted");
+  }
+
+  if (d.deleteRecord !== undefined) {
+    const a = applianceById(modal.applianceId);
+    a.records = a.records.filter(x => x.id !== modal.id);
+    closeSheet();
+    return commit("Entry deleted");
+  }
+
+  if (d.deleteAppliance) {
+    const a = applianceById(d.deleteAppliance);
+    const id = a.id;
+    return askConfirm("Delete this appliance?",
+      `${displayName(a)}, its ${plural(a.tasks.length, "job")} and ${plural(a.records.length, "service record")} will be removed. This cannot be undone.`,
+      "Delete it", () => {
+        state.appliances = state.appliances.filter(x => x.id !== id);
+        view.applianceId = null;
+        commit("Deleted");
+      });
+  }
+
+  if (d.export === "json") return exportJSON();
+  if (d.export === "csv") return exportCSV();
+  if (d.loadSample !== undefined) return loadSample();
+
+  if (d.copy !== undefined) return copyExportText();
+
+  if (d.confirmYes !== undefined) {
+    const run = pendingConfirm;
+    pendingConfirm = null;
+    closeSheet();
+    if (run) run();
+    return;
+  }
+
+  if (d.reset !== undefined) {
+    return askConfirm("Delete everything?",
+      "Every appliance, maintenance job and service record will be removed. This cannot be undone.",
+      "Delete everything", () => {
+        state = defaultState();
+        view.applianceId = null;
+        commit("All data deleted");
+      });
+  }
+});
+
+// Enter on a focused row behaves like a tap.
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.querySelector(".scrim")) return closeSheet();
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const row = event.target.closest('[role="button"]');
+  if (!row) return;
+  event.preventDefault();
+  row.click();
+});
+
+document.addEventListener("input", event => {
+  if (event.target.id === "search") {
+    view.search = event.target.value;
+    const main = document.getElementById("main");
+    const pos = event.target.selectionStart;
+    main.innerHTML = view.tab === "appliances" ? renderAppliances() : renderMaintenance();
+    const again = document.getElementById("search");
+    if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+  }
+});
+
+document.addEventListener("change", event => {
+  if (event.target.id === "f-category" && modal && modal.kind === "appliance") {
+    modal.category = event.target.value;
+    // Re-tick the defaults for the newly chosen type.
+    if (!modal.id) modal.picked = new Set((TEMPLATES[modal.category] || []).filter(t => t[4]).map(t => t[0]));
+    const current = {
+      name: document.getElementById("f-name").value,
+      location: document.getElementById("f-location").value,
+      brand: document.getElementById("f-brand").value,
+      model: document.getElementById("f-model").value,
+      serial: document.getElementById("f-serial").value,
+      purchaseDate: document.getElementById("f-purchase").value,
+      price: document.getElementById("f-price").value,
+      warrantyMonths: document.getElementById("f-warranty").value,
+      notes: document.getElementById("f-notes").value
+    };
+    renderApplianceSheet(current);
+    return;
+  }
+  if (event.target.id === "window-select") {
+    state.settings.dueSoonWindow = Number(event.target.value);
+    return commit();
+  }
+  if (event.target.id === "currency-select") {
+    state.settings.currency = event.target.value;
+    return commit();
+  }
+});
+
+/* =========================================================
+   Start
+   ========================================================= */
+
+load();
+render();
+</script>
